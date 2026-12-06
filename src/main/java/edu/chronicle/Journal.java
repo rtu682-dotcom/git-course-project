@@ -11,10 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
 /** Single-process UTF-8 journal. Timestamps and date queries use UTC. */
 public final class Journal {
@@ -54,12 +51,22 @@ public final class Journal {
         }
     }
 
-    public List<String> list() throws IOException {
-        if (!Files.exists(file)) {
+    public List<String> list(int... n) throws IOException
+    {
+        if (n.length > 0 && n[0] <= 0)
+        {
+            throw new IllegalArgumentException("Limit must be a positive integer.");
+        }
+        if (!Files.exists(file))
+        {
             return Collections.emptyList();
         }
         List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-        return Collections.unmodifiableList(lines);
+        if (n.length == 0 || n[0]>lines.size())
+        {
+            return Collections.unmodifiableList(lines);
+        }
+        return lines.subList(lines.size()-n[0], lines.size());
     }
 
     public List<String> search(LocalDate date) throws IOException {

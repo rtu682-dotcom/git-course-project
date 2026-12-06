@@ -21,7 +21,7 @@ Linux/macOS:
 ```sh
 bash ./gradlew build
 ```
-S
+
 Windows:
 
 ```powershell
@@ -51,6 +51,7 @@ CI выполняет полный `build` на Ubuntu с JDK 11 при отпр
 ```sh
 java -jar build/libs/chronicle-1.0.0.jar add "Начато расследование"
 java -jar build/libs/chronicle-1.0.0.jar list
+java -jar build/libs/chronicle-1.0.0.jar list --limit 5
 ```
 
 Файл по умолчанию: `journal.txt` в текущем рабочем каталоге.
@@ -89,3 +90,13 @@ java -jar build/libs/chronicle-1.0.0.jar search 2026-01-02
 Дата задаётся в формате `YYYY-MM-DD`. Поиск читает активный журнал,
 сопоставляет дату UTC и сохраняет порядок записей. Архивы не включаются.
 Неверная дата или повреждённая запись приводят к сообщению об ошибке.
+
+## Просмотр последних записей
+
+Для вывода только последних N записей журнала используйте параметр `--limit`:
+
+```sh
+java -jar build/libs/chronicle-1.0.0.jar list --limit 5
+```
+
+

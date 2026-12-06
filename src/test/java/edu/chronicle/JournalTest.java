@@ -2,6 +2,8 @@ package edu.chronicle;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,30 +15,35 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class JournalTest {
+class JournalTest
+{
     @TempDir Path directory;
     private final Clock clock = Clock.fixed(Instant.parse("2026-01-02T03:04:05Z"), ZoneOffset.UTC);
 
-    @Test void addPreservesPreviousEntriesAndUtf8() throws Exception {
+    @Test void addPreservesPreviousEntriesAndUtf8() throws Exception
+    {
         Path file = directory.resolve("journal.txt");
         Journal journal = new Journal(file, clock);
         journal.add("Первая запись");
         journal.add("Вторая запись");
         assertEquals(List.of("[2026-01-02T03:04:05Z] Первая запись",
-                "[2026-01-02T03:04:05Z] Вторая запись"), Files.readAllLines(file, StandardCharsets.UTF_8));
+        "[2026-01-02T03:04:05Z] Вторая запись"), Files.readAllLines(file, StandardCharsets.UTF_8));
     }
 
-    @Test void listIncludesFirstLineAndKeepsOrder() throws Exception {
+    @Test void listIncludesFirstLineAndKeepsOrder() throws Exception
+    {
         Path file = directory.resolve("journal.txt");
         Files.write(file, List.of("first", "second"), StandardCharsets.UTF_8);
         assertEquals(List.of("first", "second"), new Journal(file, clock).list());
     }
 
-    @Test void absentJournalIsEmpty() throws Exception {
+    @Test void absentJournalIsEmpty() throws Exception
+    {
         assertTrue(new Journal(directory.resolve("missing.txt"), clock).list().isEmpty());
     }
 
-    @Test void rejectsBlankAndMultilineEntriesWithoutChangingFile() throws Exception {
+    @Test void rejectsBlankAndMultilineEntriesWithoutChangingFile() throws Exception
+    {
         Path file = directory.resolve("journal.txt");
         Journal journal = new Journal(file, clock);
         journal.add("original");
@@ -47,8 +54,52 @@ class JournalTest {
         assertArrayEquals(before, Files.readAllBytes(file));
     }
 
-    @Test void ioErrorIsReportedToCaller() throws Exception {
+    @Test void ioErrorIsReportedToCaller() throws Exception
+    {
         Journal journal = new Journal(directory.resolve("absent-parent").resolve("journal.txt"), clock);
         assertThrows(java.io.IOException.class, () -> journal.add("text"));
+    }
+
+    @Test void listWithLimitReturnsLastNEntries() throws Exception
+    {
+        Path file = directory.resolve("journal.txt");
+        Journal journal = new Journal(file, clock);
+        journal.add("Первая запись");
+        journal.add("Вторая запись");
+        journal.add("Третья запись");
+
+        List<String> result = journal.list(2);
+        assertEquals(2, result.size());
+        assertTrue(result.get(0).endsWith("Вторая запись"));
+        assertTrue(result.get(1).endsWith("Третья запись"));
+    }
+
+    @Test void listWithLimitGreaterThanSizeReturnsAll() throws Exception
+    {
+        Path file = directory.resolve("journal.txt");
+        Journal journal = new Journal(file, clock);
+        journal.add("Первая запись");
+        journal.add("Вторая запись");
+        List<String> result = journal.list(5);
+        assertEquals(2, result.size());
+    }
+
+
+    @Test void listWhenFileDoesNotExistReturnsEmpty() throws Exception
+    {
+        Path file = directory.resolve("journal.txt");
+        Journal journal = new Journal(file, clock);
+        assertTrue(journal.list(5).isEmpty());
+    }
+
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
+    void listWithInvalidLimitThrowsException(int invalidLimit) throws Exception
+    {
+        Path file = directory.resolve("journal.txt");
+        Journal journal = new Journal(file, clock);
+
+        assertThrows(IllegalArgumentException.class, () -> journal.list(invalidLimit));
     }
 }
